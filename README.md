@@ -1,20 +1,65 @@
 # Tilta Nucleus Nano II -> virtual game controller (Windows 11)
 
-Goal: make the Nano II hand wheel appear in Windows as a game controller
-(wheel = axis, zoom rocker = axis, buttons = buttons).
+Makes the Nano II hand wheel appear in Windows as an Xbox 360 controller:
+focus wheel and zoom rocker become analog axes, REC becomes a button.
+The protocol is documented in [PROTOCOL.md](PROTOCOL.md).
 
-Status: **Phase 1 (discovery)**. Nothing is decoded yet; the bridge does not exist yet.
+The bridge only listens. It never writes to the wheel.
 
-## Phase 1: capture what the wheel sends
+## Run the bridge
 
-Setup (PowerShell, in this folder; nothing is installed outside `.venv`):
+One-time setup (PowerShell, in this folder):
 
 ```powershell
 py -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
 
-Run the guided capture, with the wheel switched on:
+Test without any driver (prints the values the gamepad would get):
+
+```powershell
+.venv\Scripts\python bridge.py --dry-run
+```
+
+For the real virtual controller, install `vgamepad`. **This step installs a
+driver**: its installer offers to install ViGEmBus, which is what creates the
+virtual Xbox 360 pad.
+
+```powershell
+.venv\Scripts\pip install vgamepad
+```
+
+Then double-click `run.bat` (or `.venv\Scripts\python bridge.py`). Check the
+result in Windows' "Set up USB game controllers" (`joy.cpl`). The bridge
+reconnects by itself if the wheel drops or is switched off and on.
+
+Driver status, checked Nov 2026: ViGEmBus is retired. The repository was
+archived on 2 Nov 2023 and the last release is v1.22.0 of that date, built
+for Windows 10/11. It still installs and works, but gets no further updates.
+vJoy is the alternative if that matters or if a non-Xbox joystick is needed.
+
+### Mapping
+
+Edit `config.toml`. Defaults: focus wheel -> left stick X, zoom rocker ->
+right stick X, REC -> a short tap of A.
+
+Things to know:
+- The wheel sends absolute positions (0..9999). Mid-travel is stick centre.
+- The rocker is not spring-to-centre from the PC's point of view: the wheel
+  turns it into a zoom position that stays put when you let go.
+- Games usually apply a deadzone around stick centre. If that hurts, map to
+  a trigger instead (no deadzone, but only 256 steps).
+- The function button and TF/DF switch send nothing, so they can't be mapped.
+
+### Tests
+
+```powershell
+.venv\Scripts\python -m unittest
+```
+
+## Phase 1: capture what the wheel sends
+
+Kept for re-capturing in other wheel modes. Run the guided capture, with the wheel switched on:
 
 ```powershell
 .venv\Scripts\python discover.py
@@ -54,9 +99,3 @@ what is in range), `--no-guide` (log until Ctrl+C), `--quiet`.
 2. Plug in via USB-C and check Device Manager for a new COM port or HID device.
 3. Capture what a real Tilta/Khronos peer sends on connect (Android HCI snoop
    log) to find the handshake. Not to be replayed without explicit sign-off.
-
-## Later phases
-
-- Phase 2: `PROTOCOL.md` + parser with tests against the captured logs.
-- Phase 3: bridge to a virtual gamepad (vgamepad/ViGEmBus or vJoy, to be
-  decided by axis needs, target software and current driver status).

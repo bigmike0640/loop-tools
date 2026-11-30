@@ -1,48 +1,78 @@
 # Nucleus Nano II BLE protocol notes
 
-Status: partial. Based on one capture (`capture-20261129-214449`, Windows 11,
-bleak, passive: reads and notification subscription only, no writes).
+Based on two passive captures on Windows 11 with bleak (reads and notification
+subscription only; nothing was ever written to the wheel):
+
+- `capture-20261129-214449`: only REC packets.
+- `capture-20261129-215518`: full stream (1660 packets).
+
+What differed on the wheel between the two runs is not recorded; see "Open
+questions".
 
 ## Device
 
 - Advertises as `NUCLEUS Nano II`, service `FFE0`.
-- Device Information service holds the Texas Instruments BLE stack's
-  placeholder strings ("Model Number", "Serial Number", ...); PnP ID vendor is
-  0x000D (TI). Manufacturer name reads `TILTA`.
-- The link stayed up for the whole capture (1 connection, 0 drops) once a
-  client held a subscription.
+- Device Information holds the Texas Instruments BLE stack's placeholder
+  strings; PnP ID vendor is 0x000D (TI). Manufacturer name reads `TILTA`.
+- The link holds as long as a client is subscribed (0 drops in both captures).
 
 ## GATT
 
-| Service | Characteristic | Properties | Role |
-|---|---|---|---|
-| `FFE0` (vendor) | `FFE1` (handle 36) | read, write, write-without-response, notify | single serial-style data channel, both directions |
+One vendor service `FFE0` with one characteristic `FFE1` (handle 36): read,
+write, write-without-response, notify. All data arrives as notifications on
+`FFE1`; it reads back empty.
 
-`FFE1` reads back empty. The Service Changed indication (`2A05`) cannot be
-subscribed from an app on Windows ("Access Denied"); this is normal.
+## Packet format
 
-## Packets seen on FFE1 (notify)
+Every packet is 6 bytes, and all six bytes sum to 0 mod 256 (byte 5 is the
+checksum). This holds for every packet sampled from both captures.
 
-6 bytes:
+### Axis position
 
-| Offset | Seen | Meaning |
+| Offset | Value | Meaning |
 |---|---|---|
-| 0 | `c9` | header / message type (only one type seen so far) |
-| 1-3 | `00 00 00` | unknown, constant so far |
-| 4 | `00` / `01` | REC run/stop state |
-| 5 | `37` / `36` | checksum: all six bytes sum to 0 mod 256 |
+| 0 | `01`, `02`, `04` | channel (bit flag) |
+| 1 | `05` | constant |
+| 2 | `00` | constant (possibly the top byte of the value) |
+| 3-4 | 0..9999 | absolute position, big-endian u16 |
+| 5 | | checksum |
 
-    c9 00 00 00 01 36
-    c9 00 00 00 00 37
+| Channel | Control | Evidence |
+|---|---|---|
+| `01` | focus wheel | swept 0..9998 during the wheel phases |
+| `04` | zoom rocker | ramped 0..9999 during the rocker phases |
+| `02` | assumed iris | only ever reported 0 |
 
-Three REC presses produced three packets (two distinct), i.e. one packet per
-press, consistent with byte 4 being a toggled record state rather than
-press/release. Inferred from 3 packets; confirm with a longer capture.
+    01 05 00 00 00 fa    focus = 0
+    01 05 00 27 0c c7    focus = 9996
+    04 05 00 03 32 c2    zoom  = 818
+
+- Resolution is 10,000 steps (0..9999) end to end.
+- The rocker is a rate control on the wheel side: holding it ramps the zoom
+  *position* up or down and releasing it leaves the position where it is.
+  The rocker's own deflection is not sent.
+- Rate while moving: roughly 20-30 packets/s.
+- When idle, the wheel repeats the current value of all three channels every
+  several seconds, so a newly connected client learns the state without input.
+
+### REC
+
+    c9 00 00 00 01 36    recording
+    c9 00 00 00 00 37    not recording
+
+Byte 4 is the record state. One packet per button press; the state toggles.
 
 ## Not seen
 
-With no writes from the PC, nothing was sent for: focus wheel, zoom rocker,
-function button, TF/DF switch, or while idle. The mark button was not tested.
+- Function button: no packet.
+- TF/DF switch: no packet attributable to it (only two tiny focus values, 1
+  and 3, consistent with the wheel being nudged).
+- Mark button: not tested.
 
-Open question: whether wheel/rocker data is sent over BLE at all after a
-handshake written to `FFE1`, or only over the wheel's 2.4 GHz motor link.
+## Open questions
+
+- What made the wheel start streaming axis data between the first and second
+  capture (a menu setting, motor binding, or mode).
+- Whether channel `02` is really iris and what drives it.
+- Whether the function / mark buttons and TF/DF switch are reported in some
+  other mode.

@@ -1,0 +1,27 @@
+# Mapping for bridge.py. Edit, save, restart the bridge.
+
+[device]
+name = "NUCLEUS"          # substring of the Bluetooth name
+# address = "12:68:A9:2D:5E:4F"   # optional: pin to one specific wheel
+
+# output: left_x, left_y, right_x, right_y, left_trigger, right_trigger, or "none"
+# Stick outputs run -1..+1 (wheel mid-travel = stick centre); triggers run 0..1.
+# Xbox triggers are only 8-bit (256 steps); sticks are 16-bit, so prefer sticks
+# when you want the wheel's full 10,000-step resolution.
+
+[axes.focus]              # the big wheel, absolute position stop to stop
+output = "left_x"
+invert = false
+
+[axes.zoom]               # the rocker: the wheel sends a position it ramps up/down
+output = "right_x"
+invert = false
+
+[axes.iris]               # channel 2; has only ever reported 0
+output = "none"
+
+[rec]
+button = "A"              # A B X Y LB RB START BACK LS RS, or "none"
+mode = "pulse"            # "pulse": short tap on every REC press
+                          # "hold":  button held while the wheel says "recording"
+pulse_ms = 100
