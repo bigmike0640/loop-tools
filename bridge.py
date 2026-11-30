@@ -31,13 +31,10 @@ BUTTONS = {
 
 
 class DryPad:
-    """Stands in for the virtual gamepad; prints instead of sending."""
+    """Stands in for the virtual gamepad; sends nothing."""
 
     def send(self, state: dict[str, float], buttons: set[str]) -> None:
-        axes = "  ".join(f"{k}={v:+.3f}" for k, v in state.items() if k in self.used)
-        print(f"\r{axes}  buttons={sorted(buttons) or '-'}      ", end="", flush=True)
-
-    used: set[str] = set()
+        pass
 
 
 class XboxPad:
@@ -69,8 +66,12 @@ class XboxPad:
 class Mapper:
     """Turns parsed wheel events into gamepad state, according to the config."""
 
-    def __init__(self, cfg: dict, pad) -> None:
+    def __init__(self, cfg: dict, pad, readout: bool = False, label: str = "") -> None:
         self.pad = pad
+        self.readout = readout
+        self.label = label
+        self.raw: dict[str, int | None] = {"focus": None, "zoom": None, "iris": None}
+        self.recording: bool | None = None
         self.axes = cfg.get("axes", {})
         self.rec = cfg.get("rec", {})
         self.state = {k: 0.0 for k in STICKS + TRIGGERS}
@@ -85,7 +86,32 @@ class Mapper:
         if self.rec.get("mode", "pulse") not in ("pulse", "hold"):
             sys.exit("config: rec.mode must be \"pulse\" or \"hold\"")
 
+    def status_line(self) -> str:
+        """One-line live readout: raw wheel values (0..9999) with a bar each."""
+        parts = []
+        for name in ("focus", "zoom", "iris"):
+            out = self.axes.get(name, {}).get("output", "none")
+            if out == "none" and name == "iris":
+                continue
+            v = self.raw[name]
+            if v is None:
+                parts.append(f"{name.upper():5} ----  [{'.' * 20}]")
+            else:
+                fill = round(v / AXIS_MAX * 20)
+                parts.append(f"{name.upper():5} {v:4d}  [{'#' * fill}{'.' * (20 - fill)}]")
+        rec = "--" if self.recording is None else ("ON " if self.recording else "off")
+        return "   ".join(parts) + f"   REC {rec}" + (f"   {self.label}" if self.label else "")
+
     def handle(self, event) -> None:
+        if isinstance(event, Axis):
+            self.raw[event.name] = event.value
+        elif isinstance(event, Rec):
+            self.recording = event.recording
+        if self.readout:
+            print("\r" + self.status_line() + "  ", end="", flush=True)
+        self._apply(event)
+
+    def _apply(self, event) -> None:
         if isinstance(event, Axis):
             a = self.axes.get(event.name, {})
             out = a.get("output", "none")
@@ -147,7 +173,8 @@ async def run(cfg: dict, mapper: Mapper) -> None:
                     disconnected_callback=lambda _c: loop.call_soon_threadsafe(dropped.set), **kwargs,
                 ) as client:
                     await client.start_notify(DATA_UUID, on_data)
-                    print(f"[{time.strftime('%H:%M:%S')}] connected to {device.address}. Ctrl+C to quit.")
+                    print(f"[{time.strftime('%H:%M:%S')}] connected to {device.address}. Ctrl+C to quit.\n"
+                          "Live readout (0-9999). Values fill in as you move each control:")
                     backoff = 1.0
                     await dropped.wait()
                 print(f"\n[{time.strftime('%H:%M:%S')}] link dropped")
@@ -166,10 +193,9 @@ def main() -> None:
         cfg = tomllib.load(f)
     if args.dry_run:
         pad = DryPad()
-        pad.used = {a.get("output") for a in cfg.get("axes", {}).values()} - {"none", None}
     else:
         pad = XboxPad()
-    mapper = Mapper(cfg, pad)
+    mapper = Mapper(cfg, pad, readout=True, label="(dry run)" if args.dry_run else "")
     try:
         asyncio.run(run(cfg, mapper))
     except KeyboardInterrupt:

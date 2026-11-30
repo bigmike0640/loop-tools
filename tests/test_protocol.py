@@ -78,6 +78,16 @@ class MapperTests(unittest.TestCase):
         m.handle(Axis("iris", 5000))
         self.assertEqual(len(pad.sent), n)                        # unmapped: nothing sent
 
+    def test_status_line(self):
+        m = Mapper(self.CFG, FakePad())
+        self.assertIn("FOCUS ----", m.status_line())
+        m.handle(Axis("focus", 9999))
+        m.handle(Rec(True))
+        line = m.status_line()
+        self.assertIn("FOCUS 9999  [####################]", line)
+        self.assertIn("REC ON", line)
+        self.assertNotIn("IRIS", line)
+
     def test_rec_hold(self):
         pad = FakePad()
         m = Mapper(self.CFG, pad)
