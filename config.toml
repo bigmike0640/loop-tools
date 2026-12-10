@@ -2,7 +2,7 @@
 
 [device]
 name = "NUCLEUS"          # substring of the Bluetooth name
-# address = "12:68:A9:2D:5E:4F"   # optional: pin to one specific wheel
+# address = "AA:BB:CC:DD:EE:FF"   # optional: pin to one specific wheel
 
 # output: left_x, left_y, right_x, right_y, left_trigger, right_trigger, or "none"
 # Stick outputs run -1..+1 (wheel mid-travel = stick centre); triggers run 0..1.
