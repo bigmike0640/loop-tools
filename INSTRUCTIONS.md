@@ -37,9 +37,13 @@ button, then **Download ZIP**.)
 
 ### 3. Pair the wheel with Windows
 
-Turn the wheel on. In Windows, open **Settings > Bluetooth & devices > Add
-device > Bluetooth** and choose **NUCLEUS Nano II**. It may show as "not
-connected" afterwards; that's normal.
+Turn the wheel on, then **turn on Bluetooth in the wheel's menu**. The wheel
+switches its Bluetooth off every time it is powered off, so this has to be
+done each time you turn it on.
+
+In Windows, open **Settings > Bluetooth & devices > Add device > Bluetooth**
+and choose **NUCLEUS Nano II**. When asked for a PIN, enter **123456**. It
+may show as "not connected" afterwards; that's normal.
 
 ### 4. Run setup
 
@@ -54,13 +58,15 @@ When it says "Setup finished", you're done.
 ## Every time you use it
 
 1. Turn the wheel on.
-2. Double-click **`run.bat`**.
-3. Wait for "connected". You'll see a live readout like this:
+2. **Turn on Bluetooth in the wheel's menu.** It is off again after every
+   power cycle, so do this every time.
+3. Double-click **`run.bat`**.
+4. Wait for "connected". You'll see a live readout like this:
 
        FOCUS 4821  [##########..........]   ZOOM  818  [##..................]   REC off
 
    Turn the wheel and the FOCUS number should run from 0 to 9999.
-4. Leave that window open while you work. Closing it removes the controller.
+5. Leave that window open while you work. Closing it removes the controller.
 
 If the wheel is switched off or goes out of range, the program keeps trying
 and reconnects by itself.
@@ -109,11 +115,13 @@ address is printed in the `run.bat` window when it connects.
 ## Troubleshooting
 
 **"looking for the wheel... not found"**
+- Is Bluetooth turned on in the wheel's menu? It turns off whenever the wheel
+  is powered off, so this is the most common cause.
 - Is the wheel on, and close to the PC?
 - Is something else connected to the wheel over Bluetooth? Disconnect it.
 - Turn the PC's Bluetooth off and on.
-- In Windows Bluetooth settings, remove NUCLEUS Nano II, pair it again, and
-  restart `run.bat`.
+- In Windows Bluetooth settings, remove NUCLEUS Nano II, pair it again (PIN
+  **123456**), and restart `run.bat`.
 
 **It connects, but FOCUS and ZOOM stay at `----` or never change**
 - Wait about 15 seconds; the wheel repeats its values every several seconds.
