@@ -6,37 +6,17 @@ The protocol is documented in [PROTOCOL.md](PROTOCOL.md).
 
 The bridge only listens. It never writes to the wheel.
 
-## Run the bridge
+## Using it
 
-One-time setup (PowerShell, in this folder):
+**Step-by-step instructions for new users are in [INSTRUCTIONS.md](INSTRUCTIONS.md).**
 
-```powershell
-py -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-```
-
-Test without any driver (prints the values the gamepad would get):
-
-```powershell
-.venv\Scripts\python bridge.py --dry-run
-```
-
-For the real virtual controller, install `vgamepad`. **This step installs a
-driver**: its installer offers to install ViGEmBus, which is what creates the
-virtual Xbox 360 pad.
-
-```powershell
-.venv\Scripts\pip install vgamepad
-```
-
-Then double-click `run.bat` (or `.venv\Scripts\python bridge.py`). Check the
-result in Windows' "Set up USB game controllers" (`joy.cpl`). The bridge
-reconnects by itself if the wheel drops or is switched off and on.
+Short version: install Python 3.11+, double-click `setup.bat` once (it
+installs the ViGEmBus driver), then double-click `run.bat` with the wheel on.
+`run.bat --dry-run` shows the values without creating a controller.
 
 Driver status, checked Nov 2026: ViGEmBus is retired. The repository was
 archived on 2 Nov 2023 and the last release is v1.22.0 of that date, built
 for Windows 10/11. It still installs and works, but gets no further updates.
-vJoy is the alternative if that matters or if a non-Xbox joystick is needed.
 
 ### Mapping
 
@@ -50,6 +30,8 @@ Things to know:
 - Games usually apply a deadzone around stick centre. If that hurts, map to
   a trigger instead (no deadzone, but only 256 steps).
 - The function button and TF/DF switch send nothing, so they can't be mapped.
+- The stick is not centred at rest. If another controller drives a robot or
+  rig, make sure that software listens only to the real controller.
 
 ### Tests
 
